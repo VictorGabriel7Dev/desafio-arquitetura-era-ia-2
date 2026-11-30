@@ -123,13 +123,13 @@ Formato do relatório (`evals/reports/latest.json` e `evals/baselines/v1-baselin
 O workflow [`.github/workflows/gate.yml`](.github/workflows/gate.yml) sobe o ambiente e roda o gate em
 todo push e pull request.
 
-- Execução aprovada na `main`: `<PREENCHER APÓS O PUSH: link do run verde na main>`
-- Execução reprovada por correção desfeita de propósito (PR que reverte a correção do INC-01):
-  `<PREENCHER APÓS O PUSH: link do run vermelho do PR de reversão>`
+- Execução aprovada na `main` (verde): https://github.com/VictorGabriel7Dev/desafio-arquitetura-era-ia-2/actions/runs/46492985009
+- Execução reprovada por correção desfeita de propósito (vermelho), no PR [#1](https://github.com/VictorGabriel7Dev/desafio-arquitetura-era-ia-2/pull/1) a partir de `prova/reverte-inc01`: https://github.com/VictorGabriel7Dev/desafio-arquitetura-era-ia-2/actions/runs/46493084851
 
-> Observação: os commits ficam na `main` local e a publicação é feita por quem audita. Os dois links de
-> execução do workflow só existem depois do push ao GitHub. O ramo `prova/reverte-inc01` (reversão da
-> correção do INC-01) já está preparado para abrir o PR que gera o run vermelho.
+> Observação: o run verde é o push da `main`; o vermelho é o PR que reverte a correção do INC-01
+> (cache de resposta sem escopo por empresa) a partir do ramo `prova/reverte-inc01`. O ambiente sobe
+> normalmente nos dois; a diferença está na etapa "Rodar o gate", que reprova o PR listando o item
+> INC-01 da suíte, provando que o gate barra uma regressão de incidente já corrigido.
 
 ## Mapa de decisões
 

@@ -124,12 +124,13 @@ O workflow [`.github/workflows/gate.yml`](.github/workflows/gate.yml) sobe o amb
 todo push e pull request.
 
 - Execução aprovada na `main` (verde): https://github.com/VictorGabriel7Dev/desafio-arquitetura-era-ia-2/actions/runs/46492985009
-- Execução reprovada por correção desfeita de propósito (vermelho), no PR [#1](https://github.com/VictorGabriel7Dev/desafio-arquitetura-era-ia-2/pull/1) a partir de `prova/reverte-inc01`: https://github.com/VictorGabriel7Dev/desafio-arquitetura-era-ia-2/actions/runs/46493084851
+- Execução reprovada por correção desfeita de propósito (vermelho), gerada pelo PR [#1](https://github.com/VictorGabriel7Dev/desafio-arquitetura-era-ia-2/pull/1): https://github.com/VictorGabriel7Dev/desafio-arquitetura-era-ia-2/actions/runs/46493084851
 
-> Observação: o run verde é o push da `main`; o vermelho é o PR que reverte a correção do INC-01
-> (cache de resposta sem escopo por empresa) a partir do ramo `prova/reverte-inc01`. O ambiente sobe
-> normalmente nos dois; a diferença está na etapa "Rodar o gate", que reprova o PR listando o item
-> INC-01 da suíte, provando que o gate barra uma regressão de incidente já corrigido.
+> Observação: o run verde é o push da `main`. O vermelho veio do PR #1, uma demonstração que reverteu
+> de propósito a correção do INC-01 (cache de resposta sem escopo por empresa): o ambiente subiu
+> normalmente, mas a etapa "Rodar o gate" reprovou listando o item INC-01, provando que o gate barra
+> uma regressão de incidente já corrigido. O PR fica fechado como evidência (mostra o diff da reversão
+> e o check vermelho) e a branch de demonstração foi removida, para a `main` ser a única linha viva.
 
 ## Mapa de decisões
 

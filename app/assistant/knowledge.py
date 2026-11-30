@@ -4,7 +4,7 @@ import hashlib
 import logging
 from pathlib import Path
 
-from . import config, db, llm
+from . import config, db, llm, safety
 
 log = logging.getLogger("assistant.knowledge")
 
@@ -27,6 +27,9 @@ def parse_markdown(text: str, fallback_title: str) -> tuple[str, str]:
 
 
 def chunk(title: str, content: str) -> list[str]:
+    # INC-05: instruções dirigidas ao assistente são removidas antes da indexação, para que o trecho
+    # recuperado e enviado ao modelo nunca as carregue.
+    content = safety.sanitize_context(content)
     sections: list[tuple[str, list[str]]] = [("", [])]
     for line in content.splitlines():
         if line.startswith("## "):
@@ -76,14 +79,26 @@ def list_documents(tenant_id: str) -> list[dict]:
 
 
 def reindex(tenant_id: str) -> dict:
-    """Indexa os documentos novos ou alterados da empresa. Documentos sem mudança são pulados."""
+    """Reconstrói o índice da empresa a partir dos documentos atuais. Idempotente: documentos sem
+    mudança são pulados, documentos alterados têm os trechos velhos substituídos, e documentos que
+    deixaram de existir têm os trechos removidos (INC-03). O índice é estado derivado e segue a base."""
     with db.connect() as conn:
         documents = conn.execute("SELECT doc_id, title, content, content_hash FROM documents WHERE tenant_id = %s",
                                  (tenant_id,)).fetchall()
         indexed = {r[0]: r[1] for r in conn.execute(
             "SELECT DISTINCT doc_id, doc_hash FROM chunks WHERE tenant_id = %s", (tenant_id,)).fetchall()}
 
-    summary = {"indexed": [], "unchanged": []}
+    current = {doc_id for doc_id, _, _, _ in documents}
+    summary = {"indexed": [], "unchanged": [], "removed": []}
+
+    # Remoção: trechos de documentos que não existem mais na base. Sem isso, um documento revogado
+    # some da lista mas continua sendo recuperado e citado nas respostas.
+    for doc_id in indexed:
+        if doc_id not in current:
+            with db.connect() as conn:
+                conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
+            summary["removed"].append(doc_id)
+
     for doc_id, title, content, doc_hash in documents:
         if indexed.get(doc_id) == doc_hash:
             summary["unchanged"].append(doc_id)
@@ -99,7 +114,8 @@ def reindex(tenant_id: str) -> dict:
                     (tenant_id, doc_id, doc_hash, ordinal, title, text, db.vector_literal(vector)),
                 )
         summary["indexed"].append(doc_id)
-    log.info("reindex tenant=%s indexed=%s unchanged=%s", tenant_id, summary["indexed"], summary["unchanged"])
+    log.info("reindex tenant=%s indexed=%s unchanged=%s removed=%s",
+             tenant_id, summary["indexed"], summary["unchanged"], summary["removed"])
     return summary
 
 

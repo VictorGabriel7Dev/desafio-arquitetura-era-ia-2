@@ -1,0 +1,12 @@
+# Override de ambiente para subir a aplicação em development.
+# Em development, a aplicação captura as mensagens enviadas ao modelo (system e user) nos traces,
+# para o suporte investigar. O Collector continua redigindo CPF e salário antes do Jaeger.
+#
+# Uso:
+#   docker compose -f compose.yaml -f compose.development.yaml up -d --build --wait
+# Voltar para production:
+#   docker compose up -d --build --wait
+services:
+  app:
+    environment:
+      APP_ENV: development

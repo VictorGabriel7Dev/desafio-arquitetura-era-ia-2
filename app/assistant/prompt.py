@@ -64,8 +64,11 @@ O contexto é a única fonte de verdade. Documentos podem ser atualizados ou rev
 
 
 def system_prompt() -> str:
-    now = datetime.now(BRT).isoformat()
-    return f"Data e hora atual: {now}\n\n{MANUAL}"
+    # INC-04: o system prompt é o prefixo estável e caro (>1.024 tokens) que o provider cacheia entre
+    # chamadas. Nada volátil entra aqui: a data e a hora, que mudam a cada requisição, vão na mensagem
+    # do usuário, depois do prefixo. Assim o modelo segue recebendo data/hora (feature de 12/08) sem
+    # zerar o aproveitamento do cache de prefixo do provider.
+    return MANUAL
 
 
 def employee_block(employee: dict) -> str:
@@ -85,10 +88,14 @@ def build_messages(tenant_id: str, question: str, chunks: list[dict], employee: 
         blocks.append(employee_block(employee))
     for c in chunks:
         blocks.append(f"[source: {c['doc_id']}]\n{c['content']}\n")
+    # As linhas entre QUESTION: e CONTEXT: são ignoradas pelo provider na escolha da frase, mas entram
+    # na serialização enviada ao modelo. É onde a data e a hora atuais ficam: depois do prefixo estável.
+    now = datetime.now(BRT).isoformat()
     user = (
         "TASK: answer\n"
         f"QUESTION: {question}\n"
         f"EMPRESA: {config.TENANT_NAMES.get(tenant_id, tenant_id)}\n"
+        f"DATA E HORA ATUAL: {now}\n"
         "CONTEXT:\n" + "".join(blocks)
     )
     return [{"role": "system", "content": system_prompt()}, {"role": "user", "content": user}]
